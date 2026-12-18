@@ -1,8 +1,10 @@
 "use client";
 
+import { CaixaDia } from "@/components/CaixaDia";
 import { CardapioGrid } from "@/components/CardapioGrid";
 import { Carrinho } from "@/components/Carrinho";
 import { Comprovante } from "@/components/Comprovante";
+import { FilaCozinha } from "@/components/FilaCozinha";
 import { MontagemEspecial } from "@/components/MontagemEspecial";
 import { usePedido } from "@/features/pedido/usePedido";
 
@@ -34,9 +36,16 @@ export default function Home() {
         aoFinalizar={pedido.finalizarPedido}
       />
 
-      {pedido.pedidoFinalizado && (
-        <Comprovante pedido={pedido.pedidoFinalizado} aoFechar={pedido.fecharComprovante} />
+      {pedido.ultimoFinalizado && (
+        <Comprovante pedido={pedido.ultimoFinalizado} aoFechar={pedido.fecharComprovante} />
       )}
+
+      <FilaCozinha pedidos={pedido.pedidosDoDia} aoAvancarStatus={pedido.avancarStatus} />
+
+      <CaixaDia
+        quantidadePedidos={pedido.pedidosDoDia.length}
+        totalDoCaixa={pedido.totalDoCaixa}
+      />
 
       <nav className="fixed inset-x-0 bottom-0 mx-auto flex max-w-md justify-around border-t bg-white py-4 text-sm font-semibold md:hidden">
         <span className="text-red-900">Pedido</span>

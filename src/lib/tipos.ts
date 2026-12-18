@@ -5,9 +5,12 @@ export type LinhaCarrinho = {
     qtd: number;
 };
 
+export type StatusPedido = "novo" | "preparando" | "pronto";
+
 export type PedidoFinalizado = {
     numero: number;
     hora: string;
     linhas: LinhaCarrinho[];
     total: number;
+    status: StatusPedido;
 };

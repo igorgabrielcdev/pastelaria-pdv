@@ -1,7 +1,7 @@
 "use client";
 
 import { cardapio, type ItemCardapio } from "@/lib/cardapio";
-import type { LinhaCarrinho, PedidoFinalizado } from "@/lib/tipos";
+import type { LinhaCarrinho, PedidoFinalizado, StatusPedido } from "@/lib/tipos";
 import { useState } from "react";
 
 export const INGREDIENTES = [
@@ -10,15 +10,23 @@ export const INGREDIENTES = [
 ];
 export const LIMITE_INGREDIENTES = 5;
 
+const PROXIMO_STATUS: Record<StatusPedido, StatusPedido> = {
+    novo: "preparando",
+    preparando: "pronto",
+    pronto: "pronto",
+};
+
 export function usePedido() {
     const [carrinho, setCarrinho] = useState<LinhaCarrinho[]>([]);
     const [montandoEspecial, setMontandoEspecial] = useState(false);
     const [ingredientesEscolhidos, setIngredientesEscolhidos] = useState<string[]>([]);
-    const [pedidoFinalizado, setPedidoFinalizado] = useState<PedidoFinalizado | null>(null);
+    const [pedidosDoDia, setPedidosDoDia] = useState<PedidoFinalizado[]>([]);
+    const [ultimoFinalizado, setUltimoFinalizado] = useState<PedidoFinalizado | null>(null);
     const [proximoNumero, setProximoNumero] = useState(1);
 
     const especial = cardapio.find((item) => item.id === "especial")!;
     const total = carrinho.reduce((soma, linha) => soma + linha.preco * linha.qtd, 0);
+    const totalDoCaixa = pedidosDoDia.reduce((soma, pedido) => soma + pedido.total, 0);
 
     function adicionarAoCarrinho(nome: string, preco: number) {
         setCarrinho((atual) => {
@@ -63,19 +71,32 @@ export function usePedido() {
     }
 
     function finalizarPedido() {
-        setPedidoFinalizado({
+        const pedido: PedidoFinalizado = {
             numero: proximoNumero,
             hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
             linhas: carrinho,
             total,
-        });
+            status: "novo",
+        };
+        setPedidosDoDia((atual) => [...atual, pedido]);
+        setUltimoFinalizado(pedido);
         setProximoNumero((n) => n + 1);
         setCarrinho([]);
         setMontandoEspecial(false);
     }
 
+    function avancarStatus(numero: number) {
+        setPedidosDoDia((atual) =>
+            atual.map((pedido) =>
+                pedido.numero === numero
+                    ? { ...pedido, status: PROXIMO_STATUS[pedido.status] }
+                    : pedido
+            )
+        );
+    }
+
     function fecharComprovante() {
-        setPedidoFinalizado(null);
+        setUltimoFinalizado(null);
     }
 
     return {
@@ -84,12 +105,15 @@ export function usePedido() {
         montandoEspecial,
         ingredientesEscolhidos,
         especial,
-        pedidoFinalizado,
+        pedidosDoDia,
+        totalDoCaixa,
+        ultimoFinalizado,
         tocarItem,
         alternarIngrediente,
         confirmarEspecial,
         mudarQuantidade,
         finalizarPedido,
+        avancarStatus,
         fecharComprovante,
     };
 }
